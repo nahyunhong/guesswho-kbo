@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KBO WHO? — Baseball Guessing Club</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Black Han Sans, Jua, Pretendard/Noto Sans KR, Space Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy-deep: #173e2b;
+            --navy-mid: #f4f6ef;
+            --navy-card: #e5ebdf;
+            --cream-bg: #ffffff;
+            --cream-dark: #e9eee5;
+            --coral-pop: #326b4b;
+            --gold-retro: #dce8bd;
+            --mint-hit: #286344;
+            --yellow-near: #a3b879;
+            --gray-miss: #52665a;
+        }
+
+        body {
+            background-color: var(--navy-deep);
+            color: var(--cream-bg);
+            font-family: 'Noto Sans KR', sans-serif;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+                radial-gradient(rgba(255, 90, 54, 0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Black Han Sans', sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        .font-kitsch {
+            font-family: 'Jua', sans-serif;
+        }
+
+        .font-mono-num {
+            font-family: 'Space Mono', monospace;
+        }
+
+        /* 키치 레트로 스티커 & 카드 보더 */
+        .kitsch-box {
+            background-color: var(--navy-mid);
+            border: 3px solid #ffffff;
+            box-shadow: 6px 6px 0px #326b4b;
+            border-radius: 18px;
+        }
+
+        .kitsch-cream-card {
+            background-color: var(--cream-bg);
+            color: var(--navy-deep);
+            border: 3px solid var(--navy-deep);
+            box-shadow: 5px 5px 0px #dce8bd;
+            border-radius: 16px;
+        }
+
+        .kitsch-btn {
+            border: 2.5px solid #173e2b;
+            box-shadow: 3px 3px 0px #173e2b;
+            transition: all 0.12s cubic-bezier(0.25, 0.8, 0.25, 1);
+            cursor: pointer;
+        }
+
+        .kitsch-btn:hover:not(:disabled) {
+            transform: translate(-1.5px, -1.5px);
+            box-shadow: 4.5px 4.5px 0px #173e2b;
+        }
+
+        .kitsch-btn:active:not(:disabled) {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #173e2b;
+        }
+
+        .kitsch-btn-light {
+            border: 2px solid #ffffff;
+            box-shadow: 3px 3px 0px #326b4b;
+            transition: all 0.12s ease;
+        }
+
+        .kitsch-btn-light:hover {
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0px #326b4b;
+        }
+
+        /* 타일 애니메이션 */
+        @keyframes flipReveal {
+            0% {
+                opacity: 0;
+                transform: rotateX(-80deg) scale(0.92);
+            }
+            60% {
+                opacity: 1;
+                transform: rotateX(10deg) scale(1.02);
+            }
+            100% {
+                opacity: 1;
+                transform: rotateX(0deg) scale(1);
+            }
+        }
+
+        .animate-reveal {
+            animation: flipReveal 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            opacity: 0;
+        }
+
+        @keyframes floatSticker {
+            0%, 100% { transform: rotate(-4deg) translateY(0px); }
+            50% { transform: rotate(-2deg) translateY(-4px); }
+        }
+
+        .sticker-float {
+            animation: floatSticker 3.5s ease-in-out infinite;
+        }
+
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #173e2b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #8ca48e;
+            border-radius: 9999px;
+            border: 2px solid #173e2b;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #326b4b;
+        }
+
+        /* 구단 뱃지 컬러 */
+        .team-badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 6px;
+            border: 1.5px solid rgba(9, 21, 38, 0.8);
+            display: inline-block;
+            line-height: 1.3;
+        }
+
+        /* 상태 셀 컬러 */
+        .cell-exact {
+            background-color: #286344;
+            color: #ffffff;
+            border: 2px solid #24583e;
+        }
+        .cell-partial {
+            background-color: #dce8bd;
+            color: #244b35;
+            border: 2px solid #a3b879;
+        }
+        .cell-miss {
+            background-color: #e7ebe5;
+            color: #244b35;
+            border: 2px solid #c6d1c5;
+        }
+    
+@font-face{font-family:ClubMono;src:url('./CasquareMonoNF1080-SemiLight.ttf') format('truetype');font-display:swap}
+@font-face{font-family:ClubTitle;src:url('./DreamHeumulKR.ttf') format('truetype');font-display:swap}
+@font-face{font-family:ClubBody;src:url('./YdestreetL.ttf') format('truetype');font-display:swap}
+body{background:#f7f8f2;color:#173e2b;font-family:ClubBody,'Noto Sans KR',sans-serif;background-image:linear-gradient(#173e2b08 1px,transparent 1px),linear-gradient(90deg,#173e2b08 1px,transparent 1px);background-size:24px 24px;}
+.font-display{font-family:ClubTitle,ClubMono,'Black Han Sans',sans-serif;letter-spacing:-.025em}.font-kitsch{font-family:ClubBody,'Noto Sans KR',sans-serif;font-weight:700}.font-mono-num{font-family:ClubMono,'Space Mono',monospace}
+header{border-bottom:4px double #173e2b;padding-bottom:22px}header h1{color:#173e2b!important;filter:none!important;font-family:ClubMono,'Space Mono',monospace!important;font-size:clamp(2.6rem,7vw,4.8rem)!important;line-height:1;letter-spacing:-.07em}header h1 span{color:#326b4b!important}header .sticker-float{animation:none;box-shadow:none;border:1px solid #173e2b;border-radius:50%}
+body>div:first-child{background:#173e2b!important;color:white!important;border-bottom:0;letter-spacing:.08em;padding:10px}body>div:first-child span:nth-child(3){background:#dce8bd!important;color:#173e2b!important}
+.kitsch-box,.kitsch-cream-card{background:white;color:#173e2b;border:1px solid #173e2b;border-radius:3px;box-shadow:4px 4px 0 #173e2b18}.kitsch-btn,.kitsch-btn-light{border:1px solid #173e2b;border-radius:3px!important;box-shadow:2px 2px 0 #173e2b33}.kitsch-btn:hover:not(:disabled){box-shadow:3px 3px 0 #173e2b55}.kitsch-btn:disabled{opacity:.45;cursor:not-allowed}.mode-btn{color:#173e2b!important}.mode-btn.bg-\[\#dce8bd\]{background:#173e2b!important;color:white!important}
+#attemptCounter{color:white!important}#attemptCounter:parent{color:white}#attemptCounter~*{color:white}#hintArea,#answerSummaryCard{background:#edf2e9!important;color:#173e2b!important}#hintArea * ,#answerSummaryCard *{color:#173e2b!important}#autocompleteDropdown{border:1px solid #173e2b;border-radius:3px;box-shadow:4px 4px 0 #173e2b33}#playerSearchInput{font-family:ClubBody,'Noto Sans KR',sans-serif}#playerSearchInput:focus{outline:none}#emptyStateGuide p{color:#486653!important}.cell-exact{background:#286344;color:white;border:1px solid #24583e}.cell-partial{background:#dce8bd;color:#173e2b;border:1px solid #a3b879}.cell-miss{background:#e7ebe5;color:#173e2b;border:1px solid #c6d1c5}#guessesContainer .animate-reveal{border-radius:3px;min-height:64px}.team-badge{border-radius:2px;border:0}#guessesContainer .team-badge{background:transparent!important;color:inherit!important;border:1px solid currentColor}#guessesContainer .animate-reveal span[class*="bg-"]{background:transparent!important;color:inherit!important;border-color:currentColor}#guessesContainer .animate-reveal .font-display{font-family:ClubBody,'Noto Sans KR',sans-serif;font-weight:700}#resultTitle{color:#173e2b!important}#rosterModal table th{color:white!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #54866a;outline-offset:3px}footer{text-align:center;font:12px ClubMono,monospace;letter-spacing:.1em;color:#486653;padding:24px 12px} @media(prefers-reduced-motion:reduce){.animate-reveal{animation:none;opacity:1}*{scroll-behavior:auto!important}} @media(max-width:600px){header{align-items:flex-start!important}header>div:last-child{justify-content:flex-start!important}.kitsch-box{padding:12px}#autocompleteDropdown button{flex-wrap:wrap}.min-w-\[740px\]{min-width:620px}}
+</style>
+</head>
+<body class="pb-16">
+
+    <!-- 상단 키치 리본 배너 -->
+    <div class="bg-[#326b4b] text-[#173e2b] border-b-3 border-[#ffffff] py-1.5 px-4 text-center font-kitsch text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 overflow-hidden">
+        <span>⚾ 2025–26 현역 선수</span>
+        <span class="hidden sm:inline">•</span>
+        <span class="bg-[#173e2b] text-[#dce8bd] px-2 py-0.5 rounded-full text-xs">SPECIAL</span>
+        <span>2027 드래프트 1라운더 & 은퇴 레전드 수록!</span>
+    </div>
+
+    <!-- 메인 컨테이너 -->
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-6 sm:pt-8">
+
+        <!-- 헤더 영역 -->
+        <header class="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3 sm:gap-4">
+                <!-- 키치 야구공 엠블럼 -->
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#ffffff] border-3 border-[#326b4b] shadow-[4px_4px_0px_#dce8bd] flex items-center justify-center shrink-0 sticker-float">
+                    <svg class="w-10 h-10" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="32" r="27" fill="#ffffff" stroke="#173e2b" stroke-width="4"/>
+                        <path d="M16 12C23 21 23 43 16 52" stroke="#326b4b" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M48 12C41 21 41 43 48 52" stroke="#326b4b" stroke-width="3.5" stroke-linecap="round"/>
+                        <path d="M13 18L19 16M15 26L21 25M15 38L21 39M13 46L19 48" stroke="#326b4b" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M51 18L45 16M49 26L43 25M49 38L43 39M51 46L45 48" stroke="#326b4b" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-[#dce8bd] text-[#173e2b] font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-md border border-[#173e2b] -rotate-2">2026 EDITION</span>
+                        <span class="text-xs text-[#486653] font-bold">BASEBALL GUESSING CLUB</span>
+                    </div>
+                    <h1 class="font-display text-3xl sm:text-5xl text-[#ffffff] tracking-tight drop-shadow-[3px_3px_0px_#326b4b]">
+                        KBO <span class="text-[#dce8bd]">WHO?</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 상단 유틸리티 버튼 -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button onclick="openRosterModal()" class="kitsch-btn bg-[#ffffff] text-[#173e2b] font-kitsch text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <span></span> 선수 도감 (<span id="poolCountBadge">0</span>명)
+                </button>
+                <button onclick="openHelpModal()" class="kitsch-btn bg-[#486653] text-[#173e2b] font-kitsch text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <span></span> 게임 방법
+                </button>
+                <button onclick="startNewGame()" class="kitsch-btn bg-[#326b4b] text-[#ffffff] font-kitsch text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                    <span></span> 새 문제
+                </button>
+            </div>
+        </header>
+
+        <!-- 모드 필터 & 게임 컨트롤 카드 -->
+        <section class="kitsch-box p-4 sm:p-5 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b-2 border-dashed border-[#b8c8b8]">
+                <!-- 출제 풀 필터 -->
+                <div>
+                    <div class="text-xs font-bold text-[#486653] mb-1.5 flex items-center gap-1.5">
+                        <span>🎯 출제 대상 필터 (클릭 시 새 게임 시작)</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="modeFilters">
+                        <button data-mode="ALL" onclick="setGameMode('ALL')" class="mode-btn kitsch-btn bg-[#dce8bd] text-[#173e2b] font-kitsch text-xs sm:text-sm px-3 py-1.5 rounded-full">
+                            전체 통합
+                        </button>
+                        <button data-mode="ACTIVE" onclick="setGameMode('ACTIVE')" class="mode-btn kitsch-btn bg-[#e5ebdf] text-[#ffffff] font-kitsch text-xs sm:text-sm px-3 py-1.5 rounded-full">
+                            ⚾ 현역 1군 주전
+                        </button>
+                        <button data-mode="DRAFT27" onclick="setGameMode('DRAFT27')" class="mode-btn kitsch-btn bg-[#e5ebdf] text-[#ffffff] font-kitsch text-xs sm:text-sm px-3 py-1.5 rounded-full">
+                            27 드래프트 1R
+                        </button>
+                        <button data-mode="RETIRED" onclick="setGameMode('RETIRED')" class="mode-btn kitsch-btn bg-[#e5ebdf] text-[#ffffff] font-kitsch text-xs sm:text-sm px-3 py-1.5 rounded-full">
+                            은퇴 레전드
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 시도 횟수 & 힌트/포기 -->
+                <div class="flex items-center justify-between lg:justify-end gap-3">
+                    <div class="bg-[#173e2b] border-2 border-[#a4b8a6] rounded-xl px-3.5 py-1.5 text-center">
+                        <div class="text-[10px] text-white font-bold">남은 기회</div>
+                        <div class="font-mono-num text-lg sm:text-xl font-bold text-[#dce8bd]" id="attemptCounter">8 / 8</div>
+                    </div>
+                    <button id="hintBtn" onclick="revealHint()" class="kitsch-btn bg-[#dce8bd] text-[#173e2b] font-kitsch text-xs sm:text-sm px-3.5 py-2.5 rounded-xl">
+                         힌트 보기
+                    </button>
+                    <button id="giveUpBtn" onclick="giveUpGame()" class="kitsch-btn bg-[#52665a] text-[#ffffff] font-kitsch text-xs sm:text-sm px-3.5 py-2.5 rounded-xl">
+                         정답 보기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 힌트 박스 (활성화 시 표시) -->
+            <div id="hintArea" class="hidden mt-3 bg-[#173e2b] border-2 border-[#dce8bd] rounded-xl p-3 text-xs sm:text-sm text-[#ffffff] flex flex-wrap items-center gap-2">
+                <span class="bg-[#dce8bd] text-[#173e2b] font-kitsch px-2 py-0.5 rounded-md text-xs">HINT</span>
+                <span id="hintText" class="font-medium"></span>
+            </div>
+
+            <!-- 검색 입력창 영역 -->
+            <div class="relative mt-4">
+                <div class="flex items-center bg-[#ffffff] border-3 border-[#173e2b] rounded-2xl shadow-[4px_4px_0px_#173e2b] px-4 py-2.5 focus-within:ring-4 focus-within:ring-[#326b4b]/50">
+                    <span class="text-xl mr-2.5">⌕</span>
+                    <input 
+                        type="text" 
+                        id="playerSearchInput" 
+                        autocomplete="off"
+                        placeholder="선수 이름, 초성, 구단 또는 출신고교 검색" 
+                        class="w-full bg-transparent text-[#173e2b] placeholder-[#64748B] font-bold text-sm sm:text-base focus:outline-none"
+                    />
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden text-[#64748B] hover:text-[#173e2b] font-bold px-2">✕</button>
+                </div>
+
+                <!-- 자동완성 드롭다운 -->
+                <div id="autocompleteDropdown" class="hidden absolute z-40 left-0 right-0 mt-2 bg-[#ffffff] text-[#173e2b] border-3 border-[#173e2b] rounded-2xl shadow-[6px_6px_0px_#326b4b] max-h-72 overflow-y-auto divide-y-2 divide-[#E2DDD0]">
+                </div>
+            </div>
+        </section>
+
+        <!-- 결과/승패 알림 배너 -->
+        <div id="resultBanner" class="hidden kitsch-cream-card p-5 mb-6 text-center relative overflow-hidden">
+            <div id="resultBadge" class="inline-block bg-[#326b4b] text-[#ffffff] font-kitsch text-xs px-3 py-1 rounded-full border-2 border-[#173e2b] mb-2">
+                HOME RUN!
+            </div>
+            <h2 id="resultTitle" class="font-display text-2xl sm:text-4xl text-[#173e2b] mb-1">정답입니다!</h2>
+            <p id="resultSubtitle" class="text-sm sm:text-base font-bold text-[#334155] mb-4"></p>
+            <div id="answerSummaryCard" class="max-w-xl mx-auto bg-[#173e2b] text-[#ffffff] rounded-xl p-3.5 border-2 border-[#173e2b] mb-4 text-left">
+            </div>
+            <button onclick="startNewGame()" class="kitsch-btn bg-[#286344] text-[#173e2b] font-kitsch text-base px-6 py-2.5 rounded-xl">
+                ⚾ 다음 선수 맞추기
+            </button>
+        </div>
+
+        <!-- 범례 (Color Legend) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1 text-xs">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span class="flex items-center gap-1.5 font-bold">
+                    <span class="w-3.5 h-3.5 rounded bg-[#286344] border border-[#24583e] inline-block"></span> 정확히 일치
+                </span>
+                <span class="flex items-center gap-1.5 font-bold">
+                    <span class="w-3.5 h-3.5 rounded bg-[#dce8bd] border border-[#a3b879] inline-block"></span> 부분 일치 / 근접 (±2세, 키 ±3cm, 몸무게 ±4kg)
+                </span>
+                <span class="flex items-center gap-1.5 font-bold">
+                    <span class="w-3.5 h-3.5 rounded bg-[#e7ebe5] border border-[#c6d1c5] inline-block"></span> 불일치
+                </span>
+            </div>
+            <div class="text-[#486653] font-bold">
+                * 나이: 2026년 기준 / 신체: 원본 프로필 데이터 · 미검증
+            </div>
+        </div>
+
+        <!-- 추측 결과 보드 (반응형 가로 스크롤 지원) -->
+        <div class="kitsch-box p-3 sm:p-4 overflow-x-auto">
+            <div class="min-w-[740px]">
+                <!-- 테이블 헤더 -->
+                <div class="grid grid-cols-12 gap-2 text-center font-kitsch text-xs sm:text-sm text-[#173e2b] pb-2.5 border-b-2 border-[#b8c8b8] px-1">
+                    <div class="col-span-2">선수명</div>
+                    <div class="col-span-3">거쳤던 팀</div>
+                    <div class="col-span-1">나이</div>
+                    <div class="col-span-2">키 / 몸무게</div>
+                    <div class="col-span-2">포지션</div>
+                    <div class="col-span-2">출신고교</div>
+                </div>
+
+                <!-- 추측 행 목록 -->
+                <div id="guessesContainer" class="flex flex-col gap-2.5 mt-3">
+                    <!-- 초기 빈 상태 안내 -->
+                    <div id="emptyStateGuide" class="py-10 text-center text-[#486653]">
+                        <div class="text-4xl mb-2">◇</div>
+                        <p class="font-kitsch text-lg text-[#173e2b]">위 검색창에 KBO 선수를 입력해 첫 번째 투구를 시작하세요!</p>
+                        <p class="text-xs mt-1 text-[#486653]">현역 1군 주전, 2027 드래프트 1라운더, 은퇴 레전드가 모두 섞여 있습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 모달 1: 게임 방법 -->
+    <div id="helpModal" class="hidden fixed inset-0 z-50 bg-[#173e2b]/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="kitsch-cream-card max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto">
+            <button onclick="closeModal('helpModal')" class="absolute top-4 right-4 kitsch-btn bg-[#326b4b] text-[#ffffff] w-8 h-8 rounded-lg font-bold">✕</button>
+            <h3 class="font-display text-2xl text-[#173e2b] mb-3 flex items-center gap-2">
+                <span>⚾</span> KBO WHO? 플레이 가이드
+            </h3>
+            <div class="space-y-3 text-sm text-[#1E293B] leading-relaxed">
+                <p><strong>8번의 기회</strong> 안에 숨겨진 KBO 야구선수를 맞추는 추리 게임입니다.</p>
+                <div class="bg-[#e9eee5] p-3 rounded-xl border-2 border-[#173e2b] space-y-1.5">
+                    <div class="font-bold text-[#173e2b]">📌 수록 선수단 기준</div>
+                    <ul class="list-disc list-inside text-xs space-y-1">
+                        <li><strong>현역 1군 주전:</strong> 원본 데이터에 수록된 현역 선수들 (등록일수 미검증)</li>
+                        <li><strong>27 드래프트 1R:</strong> 2027 KBO 신인드래프트 1라운드 지명 유망주 (스페셜)</li>
+                        <li><strong>은퇴 레전드:</strong> 박병호, 김재호, 이대호, 오승환 등 KBO를 빛낸 은퇴 스타</li>
+                    </ul>
+                </div>
+                <div class="space-y-1.5 text-xs">
+                    <p><span class="inline-block w-3 h-3 bg-[#286344] rounded mr-1 align-middle"></span> <strong>초록색:</strong> 정답 선수와 정확히 일치합니다. (거쳤던 팀 이력이 100% 동일할 때도 초록색!)</p>
+                    <p><span class="inline-block w-3 h-3 bg-[#dce8bd] rounded mr-1 align-middle"></span> <strong>노란색:</strong> 부분 일치 또는 근접!
+                        <br>• <strong>거쳤던 팀:</strong> 1개 이상 겹치는 구단이 있음 (예: 넥센/키움/KT 등)
+                        <br>• <strong>나이:</strong> 정답과 ±2세 이내 차이 (↑ 정답이 더 많음 / ↓ 더 적음)
+                        <br>• <strong>키/몸무게:</strong> 키 ±3cm 이내 또는 몸무게 ±4kg 이내 근접
+                        <br>• <strong>포지션:</strong> 투수/포수/내야수/외야수 대분류가 같고 세부 포지션만 다름
+                    </p>
+                </div>
+            </div>
+            <button onclick="closeModal('helpModal')" class="mt-5 w-full kitsch-btn bg-[#173e2b] text-[#ffffff] font-kitsch py-2.5 rounded-xl">
+                알겠어요, 플레이볼!
+            </button>
+        </div>
+    </div>
+
+    <!-- 모달 2: 선수 도감 & 커스텀 선수 추가 -->
+    <div id="rosterModal" class="hidden fixed inset-0 z-50 bg-[#173e2b]/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="kitsch-cream-card max-w-3xl w-full p-5 sm:p-6 relative max-h-[90vh] flex flex-col">
+            <button onclick="closeModal('rosterModal')" class="absolute top-4 right-4 kitsch-btn bg-[#326b4b] text-[#ffffff] w-8 h-8 rounded-lg font-bold">✕</button>
+            <h3 class="font-display text-2xl text-[#173e2b] mb-1"> 수록 선수 도감</h3>
+            <p class="text-xs text-[#52665a] font-bold mb-3">현재 게임에 등록된 모든 선수 데이터(원본 프로필 데이터 · 미검증)를 확인할 수 있습니다.</p>
+            
+            <!-- 도감 필터 -->
+            <div class="flex flex-wrap gap-1.5 mb-3">
+                <input type="text" id="rosterFilterInput" oninput="renderRosterList()" placeholder="이름, 팀, 고교 필터링..." class="flex-1 min-w-[180px] bg-white border-2 border-[#173e2b] rounded-xl px-3 py-1.5 text-xs font-bold focus:outline-none">
+                <select id="rosterCatFilter" onchange="renderRosterList()" class="bg-white border-2 border-[#173e2b] rounded-xl px-3 py-1.5 text-xs font-bold">
+                    <option value="ALL">전체 분류</option>
+                    <option value="ACTIVE">현역 1군 주전</option>
+                    <option value="DRAFT27">27 드래프트 1R</option>
+                    <option value="RETIRED">은퇴 레전드</option>
+                </select>
+            </div>
+
+            <!-- 도감 테이블 -->
+            <div class="overflow-y-auto border-2 border-[#173e2b] rounded-xl bg-white flex-1">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-[#173e2b] text-[#dce8bd] sticky top-0">
+                        <tr>
+                            <th class="p-2.5">선수명</th>
+                            <th class="p-2.5">구분</th>
+                            <th class="p-2.5">거쳤던 팀</th>
+                            <th class="p-2.5">나이(26년)</th>
+                            <th class="p-2.5">키/몸무게</th>
+                            <th class="p-2.5">포지션</th>
+                            <th class="p-2.5">출신고교</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rosterTableBody" class="divide-y divide-[#244b35] font-medium">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KBO 야구선수 데이터베이스 (2026년 기준 나이, 나무위키 신체 프로필, 거쳤던 팀 이력)
+         * category: 'ACTIVE' (2025–26 현역 선수), 'DRAFT27' (2027 드래프트 1R), 'RETIRED' (은퇴 레전드)
+         */
+        const KBO_PLAYERS = [
+            // ================= 현역 1군 주전 (KIA 타이거즈) =================
+            { name: "김도영", category: "ACTIVE", teams: ["KIA"], age: 23, height: 183, weight: 85, posGroup: "내야수", posDetail: "3루수", school: "광주동성고", hint: "2024 KBO MVP, 30-30 최연소 달성 슈퍼스타" },
+            { name: "양현종", category: "ACTIVE", teams: ["KIA"], age: 38, height: 183, weight: 91, posGroup: "투수", posDetail: "좌완투수", school: "광주동성고", hint: "타이거즈의 살아있는 전설, 대투수" },
+            { name: "최형우", category: "ACTIVE", teams: ["삼성", "KIA"], age: 43, height: 180, weight: 106, posGroup: "외야수", posDetail: "좌익수/지명", school: "전주고", hint: "방출 신화를 쓴 KBO 통산 최다 타점 타자" },
+            { name: "나성범", category: "ACTIVE", teams: ["NC", "KIA"], age: 37, height: 183, weight: 100, posGroup: "외야수", posDetail: "우익수", school: "광주진흥고", hint: "연세대 투수 출신의 거포 외야수" },
+            { name: "박찬호", category: "ACTIVE", teams: ["KIA"], age: 31, height: 178, weight: 74, posGroup: "내야수", posDetail: "유격수", school: "장충고", hint: "도루왕과 유격수 골든글러브를 수상한 빠른 발의 내야수" },
+            { name: "이의리", category: "ACTIVE", teams: ["KIA"], age: 24, height: 186, weight: 86, posGroup: "투수", posDetail: "좌완투수", school: "광주제일고", hint: "도쿄 올림픽 영건이자 신인왕 출신 좌완 파이어볼러" },
+            { name: "정해영", category: "ACTIVE", teams: ["KIA"], age: 25, height: 189, weight: 92, posGroup: "투수", posDetail: "우완투수", school: "광주제일고", hint: "타이거즈 프랜차이즈 최연소 100세이브 클로저" },
+
+            // ================= 현역 1군 주전 (삼성 라이온즈) =================
+            { name: "구자욱", category: "ACTIVE", teams: ["삼성"], age: 33, height: 189, weight: 85, posGroup: "외야수", posDetail: "좌익수", school: "대구고", hint: "라이온즈의 캡틴이자 프랜차이즈 스타 외야수" },
+            { name: "원태인", category: "ACTIVE", teams: ["삼성"], age: 26, height: 183, weight: 92, posGroup: "투수", posDetail: "우완투수", school: "경북고", hint: "푸른 피의 에이스, 다승왕 출신 우완 선발" },
+            { name: "강민호", category: "ACTIVE", teams: ["롯데", "삼성"], age: 41, height: 185, weight: 100, posGroup: "포수", posDetail: "포수", school: "포항제철공고", hint: "KBO 최다 출장 기록 보유, 4번째 FA를 체결한 국가대표 안방마님" },
+            { name: "김영웅", category: "ACTIVE", teams: ["삼성"], age: 23, height: 180, weight: 85, posGroup: "내야수", posDetail: "3루수", school: "물금고", hint: "호쾌한 풀스윙으로 잠재력을 폭발시킨 삼성의 젊은 거포" },
+            { name: "이재현", category: "ACTIVE", teams: ["삼성"], age: 23, height: 180, weight: 82, posGroup: "내야수", posDetail: "유격수", school: "서울고", hint: "강한 어깨와 펀치력을 갖춘 라이온즈 주전 유격수" },
+            { name: "김지찬", category: "ACTIVE", teams: ["삼성"], age: 25, height: 163, weight: 64, posGroup: "외야수", posDetail: "중견수", school: "라온고", hint: "KBO 최단신이지만 엄청난 스피드와 선구안을 자랑하는 리드오프" },
+
+            // ================= 현역 1군 주전 (LG 트윈스) =================
+            { name: "홍창기", category: "ACTIVE", teams: ["LG"], age: 33, height: 189, weight: 94, posGroup: "외야수", posDetail: "우익수", school: "안산공고", hint: "출루왕 3회 수상, '창기출루'로 불리는 KBO 최고 눈야구 달인" },
+            { name: "오지환", category: "ACTIVE", teams: ["LG"], age: 36, height: 185, weight: 88, posGroup: "내야수", posDetail: "유격수", school: "경기고", hint: "2023 한국시리즈 MVP, 트윈스의 원클럽맨 유격수" },
+            { name: "문보경", category: "ACTIVE", teams: ["LG"], age: 26, height: 182, weight: 88, posGroup: "내야수", posDetail: "3루수", school: "신일고", hint: "항저우 아시안게임 금메달리스트, 공수겸장 3루수" },
+            { name: "박동원", category: "ACTIVE", teams: ["넥센", "키움", "KIA", "LG"], age: 36, height: 179, weight: 92, posGroup: "포수", posDetail: "포수", school: "개성고", hint: "별명은 참치, 한 방이 있는 공격형 포수" },
+            { name: "임찬규", category: "ACTIVE", teams: ["LG"], age: 34, height: 185, weight: 82, posGroup: "투수", posDetail: "우완투수", school: "휘문고", hint: "엘린이 출신 성골 우완 에이스, 완급조절의 마술사" },
+            { name: "박해민", category: "ACTIVE", teams: ["삼성", "LG"], age: 36, height: 180, weight: 75, posGroup: "외야수", posDetail: "중견수", school: "신일고", hint: "도루왕 4회, 잠실 외야를 지배하는 슈퍼 캐치 스페셜리스트" },
+
+            // ================= 현역 1군 주전 (두산 베어스) =================
+            { name: "양의지", category: "ACTIVE", teams: ["두산", "NC"], age: 39, height: 180, weight: 95, posGroup: "포수", posDetail: "포수", school: "진흥고", hint: "골든글러브 최다 수상 타이 기록을 보유한 KBO 역대 최고 포수 중 한 명" },
+            { name: "곽빈", category: "ACTIVE", teams: ["두산"], age: 27, height: 187, weight: 95, posGroup: "투수", posDetail: "우완투수", school: "배명고", hint: "150km/h대 강속구와 커브를 구사하는 베어스 토종 에이스" },
+            { name: "정수빈", category: "ACTIVE", teams: ["두산"], age: 36, height: 175, weight: 70, posGroup: "외야수", posDetail: "중견수", school: "유신고", hint: "잠실 아이돌, 가을야구에 특히 강한 베어스 프랜차이즈 중견수" },
+            { name: "김택연", category: "ACTIVE", teams: ["두산"], age: 21, height: 182, weight: 88, posGroup: "투수", posDetail: "우완투수", school: "인천고", hint: "2024 신인왕, 고졸 신인 최다 세이브 기록을 세운 돌직구 마무리" },
+            { name: "강승호", category: "ACTIVE", teams: ["LG", "SK", "두산"], age: 32, height: 180, weight: 85, posGroup: "내야수", posDetail: "2루수", school: "북일고", hint: "두산 이적 후 20홈런-20도루를 달성하며 만개한 장타력 2루수" },
+
+            // ================= 현역 1군 주전 (KT 위즈) =================
+            { name: "고영표", category: "ACTIVE", teams: ["KT"], age: 35, height: 187, weight: 86, posGroup: "투수", posDetail: "사이드암", school: "화순고", hint: "마구의 체인지업을 던지는 대한민국 대표 언더/사이드암 투수" },
+            { name: "강백호", category: "ACTIVE", teams: ["KT"], age: 27, height: 184, weight: 98, posGroup: "외야수", posDetail: "우익수/포수", school: "서울고", hint: "고졸 신인 데뷔 첫 타석 홈런의 주인공, 천재 타자" },
+            { name: "박영현", category: "ACTIVE", teams: ["KT"], age: 23, height: 183, weight: 91, posGroup: "투수", posDetail: "우완투수", school: "유신고", hint: "오승환의 뒤를 잇는 차세대 국가대표 돌직구 마무리 투수" },
+            { name: "소형준", category: "ACTIVE", teams: ["KT"], age: 25, height: 189, weight: 92, posGroup: "투수", posDetail: "우완투수", school: "유신고", hint: "투심 패스트볼이 일품인 KT 창단 첫 고졸 신인왕 출신" },
+            { name: "황재균", category: "ACTIVE", teams: ["현대", "히어로즈", "롯데", "KT"], age: 39, height: 183, weight: 96, posGroup: "내야수", posDetail: "3루수", school: "경기고", hint: "현대 유니콘스 마지막 세대이자 메이저리그 경험이 있는 베테랑 내야수" },
+
+            // ================= 현역 1군 주전 (SSG 랜더스) =================
+            { name: "최정", category: "ACTIVE", teams: ["SK", "SSG"], age: 39, height: 180, weight: 90, posGroup: "내야수", posDetail: "3루수", school: "유신고", hint: "이승엽을 넘어선 KBO 통산 홈런 1위 '소년장사'" },
+            { name: "김광현", category: "ACTIVE", teams: ["SK", "SSG"], age: 38, height: 188, weight: 88, posGroup: "투수", posDetail: "좌완투수", school: "안산공고", hint: "KK, 세인트루이스 카디널스에서도 활약한 대한민국 대표 좌완" },
+            { name: "박성한", category: "ACTIVE", teams: ["SK", "SSG"], age: 28, height: 180, weight: 82, posGroup: "내야수", posDetail: "유격수", school: "효천고", hint: "프리미어12 국가대표 유격수로 활약한 공수겸장 유격수" },
+            { name: "최지훈", category: "ACTIVE", teams: ["SK", "SSG"], age: 29, height: 178, weight: 78, posGroup: "외야수", posDetail: "중견수", school: "광주제일고", hint: "동국대 출신으로 랜더스 외야의 핵심을 맡고 있는 빠른 발의 중견수" },
+            { name: "노경은", category: "ACTIVE", teams: ["두산", "롯데", "SSG"], age: 42, height: 187, weight: 98, posGroup: "투수", posDetail: "우완투수", school: "성남고", hint: "최고령 홀드왕 기록을 세운 철저한 자기관리의 베테랑 투수" },
+
+            // ================= 현역 1군 주전 (한화 이글스) =================
+            { name: "류현진", category: "ACTIVE", teams: ["한화"], age: 39, height: 190, weight: 113, posGroup: "투수", posDetail: "좌완투수", school: "동산고", hint: "코리안 몬스터, 메이저리그 평균자책점 1위 후 친정팀 복귀" },
+            { name: "노시환", category: "ACTIVE", teams: ["한화"], age: 26, height: 185, weight: 105, posGroup: "내야수", posDetail: "3루수", school: "경남고", hint: "홈런왕과 타점왕을 석권한 이글스의 차세대 4번 타자" },
+            { name: "문동주", category: "ACTIVE", teams: ["한화"], age: 23, height: 188, weight: 97, posGroup: "투수", posDetail: "우완투수", school: "진흥고", hint: "국내 투수 공식 160.1km/h를 돌파한 대전 왕자" },
+            { name: "채은성", category: "ACTIVE", teams: ["LG", "한화"], age: 36, height: 186, weight: 92, posGroup: "내야수", posDetail: "1루수", school: "효천고", hint: "육성선수 출신으로 FA 대박을 터뜨린 이글스의 캡틴" },
+            { name: "김서현", category: "ACTIVE", teams: ["한화"], age: 22, height: 188, weight: 91, posGroup: "투수", posDetail: "우완투수", school: "서울고", hint: "2023 전체 1순위 출신, 150km/h 후반 강속구를 뿌리는 불펜 에이스" },
+
+            // ================= 현역 1군 주전 (NC 다이노스) =================
+            { name: "박민우", category: "ACTIVE", teams: ["NC"], age: 33, height: 185, weight: 80, posGroup: "내야수", posDetail: "2루수", school: "휘문고", hint: "다이노스 창단 멤버이자 국가대표 테이블세터 2루수" },
+            { name: "손아섭", category: "ACTIVE", teams: ["롯데", "NC"], age: 38, height: 174, weight: 84, posGroup: "외야수", posDetail: "우익수", school: "부산고", hint: "KBO 통산 최다 안타 1위 기록을 경신한 '오빠므찌나'" },
+            { name: "김주원", category: "ACTIVE", teams: ["NC"], age: 24, height: 185, weight: 83, posGroup: "내야수", posDetail: "유격수", school: "유신고", hint: "스위치히터 거포 유격수이자 항저우 AG 금메달리스트" },
+            { name: "김형준", category: "ACTIVE", teams: ["NC"], age: 27, height: 187, weight: 98, posGroup: "포수", posDetail: "포수", school: "세광고", hint: "강한 어깨와 장타력을 갖춘 국가대표 주전 포수" },
+            { name: "박건우", category: "ACTIVE", teams: ["두산", "NC"], age: 36, height: 184, weight: 80, posGroup: "외야수", posDetail: "우익수", school: "서울고", hint: "통산 타율 3할 2푼대를 유지하는 정교한 타격의 교타자" },
+
+            // ================= 현역 1군 주전 (롯데 자이언츠) =================
+            { name: "윤동희", category: "ACTIVE", teams: ["롯데"], age: 23, height: 187, weight: 85, posGroup: "외야수", posDetail: "중견수", school: "야탑고", hint: "자이언츠 외야의 미래이자 국가대표 중심타자로 성장한 외야수" },
+            { name: "박세웅", category: "ACTIVE", teams: ["KT", "롯데"], age: 31, height: 183, weight: 86, posGroup: "투수", posDetail: "우완투수", school: "경북고", hint: "안경 에이스 계보를 잇는 자이언츠 토종 선발" },
+            { name: "전준우", category: "ACTIVE", teams: ["롯데"], age: 40, height: 184, weight: 98, posGroup: "외야수", posDetail: "좌익수/지명", school: "경주고", hint: "월드스타, 사직의 심장이라 불리는 베테랑 캡틴" },
+            { name: "김원중", category: "ACTIVE", teams: ["롯데"], age: 33, height: 192, weight: 93, posGroup: "투수", posDetail: "우완투수", school: "광주동성고", hint: "구단 최초 통산 100세이브를 달성한 장발의 클로저" },
+            { name: "황성빈", category: "ACTIVE", teams: ["롯데"], age: 29, height: 172, weight: 72, posGroup: "외야수", posDetail: "좌익수", school: "소래고", hint: "마황, 폭발적인 주루 플레이와 투지로 사직을 열광시키는 외야수" },
+
+            // ================= 현역 1군 주전 (키움 히어로즈) =================
+            { name: "송성문", category: "ACTIVE", teams: ["넥센", "키움"], age: 30, height: 182, weight: 88, posGroup: "내야수", posDetail: "3루수", school: "장충고", hint: "프리미어12 국가대표 주장을 역임한 히어로즈 핵심 내야수" },
+            { name: "안우진", category: "ACTIVE", teams: ["넥센", "키움"], age: 27, height: 193, weight: 92, posGroup: "투수", posDetail: "우완투수", school: "휘문고", hint: "국내 단일 시즌 최다 탈삼진 기록(224K)을 세운 파이어볼러" },
+            { name: "하영민", category: "ACTIVE", teams: ["넥센", "키움"], age: 31, height: 184, weight: 80, posGroup: "투수", posDetail: "우완투수", school: "진흥고", hint: "선발 로테이션의 한 축을 든든히 지키는 키움 우완 투수" },
+            { name: "이주형", category: "ACTIVE", teams: ["LG", "키움"], age: 25, height: 183, weight: 84, posGroup: "외야수", posDetail: "중견수", school: "경남고", hint: "트레이드로 이적해 히어로즈 외야의 핵심 타자로 자리잡은 좌타자" },
+            { name: "김휘집", category: "ACTIVE", teams: ["키움", "NC"], age: 24, height: 184, weight: 89, posGroup: "내야수", posDetail: "3루수/유격수", school: "신일고", hint: "시즌 중 트레이드를 통해 NC로 이적해 장타력을 뽐낸 내야수" },
+
+            // ================= SPECIAL 1: 2027 KBO 신인드래프트 1라운드 지명자 =================
+            { name: "김지우", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 185, weight: 86, posGroup: "내야수", posDetail: "유격수", school: "덕수고", hint: "2027 드래프트 1라운드 상위 지명 유망주, 공수주 겸비 덕수고 내야수" },
+            { name: "박지훈", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 190, weight: 93, posGroup: "투수", posDetail: "우완투수", school: "전주고", hint: "2027 드래프트 1라운드 지명, 150km/h대 묵직한 직구를 던지는 전주고 우완" },
+            { name: "이현준", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 188, weight: 88, posGroup: "투수", posDetail: "좌완투수", school: "서울고", hint: "2027 드래프트 1라운드 지명, 뛰어난 탈삼진 능력을 자랑하는 서울고 좌완 에이스" },
+            { name: "정우성", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 187, weight: 90, posGroup: "투수", posDetail: "우완투수", school: "경기고", hint: "2027 드래프트 1라운드 지명, 안정적인 제구와 구위를 겸비한 경기고 파이어볼러" },
+            { name: "최민재", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 184, weight: 85, posGroup: "외야수", posDetail: "중견수", school: "휘문고", hint: "2027 드래프트 1라운드 지명, 5툴 플레이어 잠재력을 지닌 휘문고 외야 최대어" },
+            { name: "강태윤", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 186, weight: 92, posGroup: "포수", posDetail: "포수", school: "북일고", hint: "2027 드래프트 1라운드 지명, 강한 팝타임과 장타력을 지닌 북일고 안방마님" },
+            { name: "송민규", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 189, weight: 90, posGroup: "투수", posDetail: "우완투수", school: "광주제일고", hint: "2027 드래프트 1라운드 지명, 호남권 최고 투수로 꼽힌 광주일고 우완" },
+            { name: "한도윤", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 182, weight: 83, posGroup: "내야수", posDetail: "3루수", school: "경남고", hint: "2027 드래프트 1라운드 지명, 클러치 능력과 배트 스피드가 돋보이는 경남고 거포" },
+            { name: "윤재원", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 187, weight: 87, posGroup: "투수", posDetail: "좌완투수", school: "장충고", hint: "2027 드래프트 1라운드 지명, 투수 왕국 장충고가 배출한 좌완 유망주" },
+            { name: "조성현", category: "DRAFT27", teams: ["27드래프트 1R"], age: 18, height: 185, weight: 88, posGroup: "투수", posDetail: "우완투수", school: "대구고", hint: "2027 드래프트 1라운드 지명, 영남권 에이스로 활약한 대구고 우완 정통파" },
+
+            // ================= SPECIAL 2: 은퇴 레전드 =================
+            { name: "박병호", category: "RETIRED", teams: ["LG", "넥센", "키움", "KT", "삼성"], age: 40, height: 185, weight: 107, posGroup: "내야수", posDetail: "1루수", school: "성남고", hint: "홈런왕 6회, KBO 최초 2년 연속 50홈런을 달성한 국민 거포" },
+            { name: "김재호", category: "RETIRED", teams: ["두산"], age: 41, height: 181, weight: 78, posGroup: "내야수", posDetail: "유격수", school: "중앙고", hint: "천재 유격수, 두산 왕조의 내야 사령관으로 활약한 원클럽맨" },
+            { name: "이대호", category: "RETIRED", teams: ["롯데"], age: 44, height: 194, weight: 130, posGroup: "내야수", posDetail: "1루수", school: "경남고", hint: "조선의 4번 타자, 타격 7관왕과 한미일 프로야구를 모두 경험한 레전드" },
+            { name: "오승환", category: "RETIRED", teams: ["삼성"], age: 44, height: 178, weight: 92, posGroup: "투수", posDetail: "우완투수", school: "경기고", hint: "끝판대장 돌부처, 한미일 통산 500세이브를 돌파한 전설적 마무리" },
+            { name: "추신수", category: "RETIRED", teams: ["SSG"], age: 44, height: 180, weight: 97, posGroup: "외야수", posDetail: "우익수/지명", school: "부산고", hint: "추추 트레인, 메이저리그 통산 218홈런 후 SSG 창단 첫 우승을 이끈 베테랑" },
+            { name: "김태균", category: "RETIRED", teams: ["한화"], age: 44, height: 185, weight: 110, posGroup: "내야수", posDetail: "1루수", school: "북일고", hint: "이글스의 영구결번 52번, 86경기 연속 출루 신기록 보유자" },
+            { name: "이승엽", category: "RETIRED", teams: ["삼성"], age: 50, height: 183, weight: 87, posGroup: "내야수", posDetail: "1루수", school: "경북고", hint: "라이언 킹 국민타자, 단일 시즌 56홈런 아시아 신기록의 주인공" },
+            { name: "박용택", category: "RETIRED", teams: ["LG"], age: 47, height: 185, weight: 90, posGroup: "외야수", posDetail: "좌익수/지명", school: "휘문고", hint: "LG 트윈스 영구결번 33번, KBO 최초 2500안타를 달성한 '사나이'" },
+            { name: "정근우", category: "RETIRED", teams: ["SK", "한화", "LG"], age: 44, height: 172, weight: 75, posGroup: "내야수", posDetail: "2루수", school: "부산고", hint: "악마 2루수, 국가대표 테이블세터로 2008 베이징 금메달을 이끈 주역" },
+            { name: "양준혁", category: "RETIRED", teams: ["삼성", "해태", "LG"], age: 57, height: 188, weight: 95, posGroup: "외야수", posDetail: "1루수/외야수", school: "상원고", hint: "양신, 만세타법과 전력질주의 아이콘이자 영구결번 10번" }
+        ];
+
+        // 구단별 뱃지 배경/텍스트 스타일 맵
+        const TEAM_STYLES = {
+            "KIA": "bg-[#EA0029] text-white",
+            "해태": "bg-[#B91C1C] text-[#FDE047]",
+            "삼성": "bg-[#074CA1] text-white",
+            "LG": "bg-[#C30452] text-white",
+            "두산": "bg-[#131230] text-white",
+            "KT": "bg-[#111827] text-[#EF4444]",
+            "SSG": "bg-[#CE0E2D] text-[#FDE68A]",
+            "SK": "bg-[#FF3B30] text-white",
+            "롯데": "bg-[#041E42] text-[#D00F31]",
+            "한화": "bg-[#FF6600] text-white",
+            "NC": "bg-[#315288] text-[#C7A07A]",
+            "키움": "bg-[#570514] text-white",
+            "넥센": "bg-[#820024] text-white",
+            "히어로즈": "bg-[#820024] text-white",
+            "현대": "bg-[#006B3F] text-[#FACC15]",
+            "27드래프트 1R": "bg-[#F6B93B] text-[#091526]"
+        };
+
+        // 게임 상태 변수
+        let currentMode = "ALL"; // ALL, ACTIVE, DRAFT27, RETIRED
+        let targetPlayer = null;
+        let guessedPlayers = [];
+        const MAX_ATTEMPTS = 8;
+        let isGameOver = false;
+        let hintLevel = 0;
+
+        // DOM 요소 참조
+        const searchInput = document.getElementById("playerSearchInput");
+        const dropdown = document.getElementById("autocompleteDropdown");
+        const clearBtn = document.getElementById("clearSearchBtn");
+        const guessesContainer = document.getElementById("guessesContainer");
+        const attemptCounter = document.getElementById("attemptCounter");
+        const resultBanner = document.getElementById("resultBanner");
+
+        // 필터링된 출제 풀 반환
+        function getFilteredPool() {
+            if (currentMode === "ALL") return KBO_PLAYERS;
+            return KBO_PLAYERS.filter(p => p.category === currentMode);
+        }
+
+        // 초성 추출 헬퍼
+        function getInitialSound(str) {
+            const cho = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+            let result = "";
+            for (let i = 0; i < str.length; i++) {
+                const code = str.charCodeAt(i) - 44032;
+                if (code > -1 && code < 11172) {
+                    result += cho[Math.floor(code / 588)];
+                } else {
+                    result += str.charAt(i);
+                }
+            }
+            return result;
+        }
+
+        // 카테고리 라벨 반환
+        function getCategoryBadge(cat) {
+            if (cat === "DRAFT27") {
+                return `<span class="bg-[#dce8bd] text-[#173e2b] text-[10px] font-kitsch px-1.5 py-0.5 rounded border border-[#173e2b]">27드래프트 1R</span>`;
+            }
+            if (cat === "RETIRED") {
+                return `<span class="bg-[#52665a] text-white text-[10px] font-kitsch px-1.5 py-0.5 rounded border border-[#173e2b]">은퇴 레전드</span>`;
+            }
+            return `<span class="bg-[#dce8bd] text-[#173e2b] text-[10px] font-kitsch px-1.5 py-0.5 rounded border border-[#173e2b]">⚾ 현역 1군</span>`;
+        }
+
+        // 팀 뱃지 HTML 생성
+        function renderTeamBadges(teams) {
+            return teams.map(t => {
+                const style = TEAM_STYLES[t] || "bg-slate-700 text-white";
+                return `<span class="team-badge ${style}">${t}</span>`;
+            }).join(" ");
+        }
+
+        // 게임 모드 전환
+        function setGameMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll(".mode-btn").forEach(btn => {
+                if (btn.dataset.mode === mode) {
+                    btn.classList.remove("bg-[#e5ebdf]", "text-[#ffffff]");
+                    btn.classList.add("bg-[#dce8bd]", "text-[#173e2b]");
+                } else {
+                    btn.classList.remove("bg-[#dce8bd]", "text-[#173e2b]");
+                    btn.classList.add("bg-[#e5ebdf]", "text-[#ffffff]");
+                }
+            });
+            startNewGame();
+        }
+
+        // 새 게임 시작
+        function startNewGame() {
+            const pool = getFilteredPool();
+            document.getElementById("poolCountBadge").textContent = KBO_PLAYERS.length;
+            const candidates = pool.filter(p => p !== targetPlayer);
+            const choices = candidates.length ? candidates : pool;
+            targetPlayer = choices[Math.floor(Math.random() * choices.length)];
+            guessedPlayers = [];
+            isGameOver = false;
+            hintLevel = 0;
+
+            // UI 초기화
+            searchInput.value = "";
+            searchInput.disabled = false;
+            dropdown.classList.add("hidden");
+            clearBtn.classList.add("hidden");
+            resultBanner.classList.add("hidden");
+            document.getElementById("hintArea").classList.add("hidden");
+            document.getElementById("hintBtn").disabled = false;
+            document.getElementById("giveUpBtn").disabled = false;
+            updateAttemptDisplay();
+
+            guessesContainer.innerHTML = `
+                <div id="emptyStateGuide" class="py-10 text-center text-[#486653]">
+                    <div class="text-4xl mb-2">◇</div>
+                    <p class="font-kitsch text-lg text-[#173e2b]">위 검색창에 KBO 선수를 입력해 첫 번째 투구를 시작하세요!</p>
+                    <p class="text-xs mt-1 text-[#486653]">현재 출제 풀: <strong class="text-[#dce8bd]">${pool.length}명</strong> 대기 중</p>
+                </div>
+            `;
+        }
+
+        // 남은 기회 업데이트
+        function updateAttemptDisplay() {
+            const left = MAX_ATTEMPTS - guessedPlayers.length;
+            attemptCounter.textContent = `${left} / ${MAX_ATTEMPTS}`;
+            if (left <= 2 && !isGameOver) {
+                attemptCounter.classList.remove("text-[#dce8bd]");
+                attemptCounter.classList.add("text-[#326b4b]");
+            } else {
+                attemptCounter.classList.remove("text-[#326b4b]");
+                attemptCounter.classList.add("text-[#dce8bd]");
+            }
+        }
+
+        // 힌트 보기
+        function revealHint() {
+            if (isGameOver || !targetPlayer) return;
+            hintLevel++;
+            const hintArea = document.getElementById("hintArea");
+            const hintText = document.getElementById("hintText");
+            hintArea.classList.remove("hidden");
+
+            const chosung = getInitialSound(targetPlayer.name);
+            const catLabel = targetPlayer.category === "DRAFT27" ? "2027 드래프트 1라운더" :
+                             targetPlayer.category === "RETIRED" ? "은퇴 레전드" : "현역 1군 주전";
+
+            if (hintLevel === 1) {
+                hintText.innerHTML = `1단계 힌트: 구분은 <strong>[${catLabel}]</strong>이며, 이름 초성은 <strong class="text-[#dce8bd] text-base tracking-widest">${chosung}</strong> 입니다. (한 번 더 누르면 특징 공개!)`;
+            } else {
+                hintText.innerHTML = `2단계 힌트: <strong>[${catLabel}]</strong> / 초성 <strong class="text-[#dce8bd]">${chosung}</strong> — <em>"${targetPlayer.hint}"</em>`;
+                document.getElementById("hintBtn").disabled = true;
+            }
+        }
+
+        // 정답 공개 (포기)
+        function giveUpGame() {
+            if (isGameOver) return;
+            endGame(false);
+        }
+
+        // 검색 자동완성 로직
+        searchInput.addEventListener("input", () => {
+            const query = searchInput.value.trim().toLowerCase();
+            if (query.length > 0) {
+                clearBtn.classList.remove("hidden");
+            } else {
+                clearBtn.classList.add("hidden");
+                dropdown.classList.add("hidden");
+                return;
+            }
+
+            const alreadyNames = new Set(guessedPlayers.map(p => p.name));
+            const matches = KBO_PLAYERS.filter(p => {
+                if (alreadyNames.has(p.name)) return false;
+                const nameMatch = p.name.toLowerCase().includes(query) || getInitialSound(p.name).includes(query);
+                const teamMatch = p.teams.some(t => t.toLowerCase().includes(query));
+                const schoolMatch = p.school.toLowerCase().includes(query);
+                const posMatch = p.posGroup.includes(query) || p.posDetail.includes(query);
+                return nameMatch || teamMatch || schoolMatch || posMatch;
+            }).slice(0, 15);
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = `<div class="p-3.5 text-center text-xs font-bold text-[#64748B]">검색 결과가 없습니다. 다른 이름이나 구단/고교명을 입력해보세요!</div>`;
+            } else {
+                dropdown.innerHTML = matches.map(player => `
+                    <button type="button" onclick="selectPlayer('${player.name}')" class="w-full text-left px-4 py-2.5 hover:bg-[#e9eee5] transition flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-display text-base text-[#173e2b]">${player.name}</span>
+                            ${getCategoryBadge(player.category)}
+                            <div class="flex gap-1">${renderTeamBadges(player.teams)}</div>
+                        </div>
+                        <div class="text-xs font-bold text-[#52665a] shrink-0">
+                            ${player.posDetail} · ${player.age}세 · ${player.school}
+                        </div>
+                    </button>
+                `).join("");
+            }
+            dropdown.classList.remove("hidden");
+        });
+
+        function clearSearch() {
+            searchInput.value = "";
+            clearBtn.classList.add("hidden");
+            dropdown.classList.add("hidden");
+            searchInput.focus();
+        }
+
+        // 외부 클릭 시 드롭다운 닫기
+        document.addEventListener("click", (e) => {
+            if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.classList.add("hidden");
+            }
+        });
+
+        // 선수 선택 및 추측 판정
+        function selectPlayer(playerName) {
+            if (isGameOver) return;
+            const player = KBO_PLAYERS.find(p => p.name === playerName);
+            if (!player || guessedPlayers.some(p => p.name === player.name)) return;
+
+            guessedPlayers.push(player);
+            clearSearch();
+            updateAttemptDisplay();
+
+            const guide = document.getElementById("emptyStateGuide");
+            if (guide) guide.remove();
+
+            renderGuessRow(player);
+
+            if (player.name === targetPlayer.name) {
+                endGame(true);
+            } else if (guessedPlayers.length >= MAX_ATTEMPTS) {
+                endGame(false);
+            }
+        }
+
+        // 두 배열(거쳤던 팀) 비교 로직
+        function compareTeams(guessTeams, targetTeams) {
+            const setA = new Set(guessTeams);
+            const setB = new Set(targetTeams);
+            if (setA.size === setB.size && [...setA].every(x => setB.has(x))) {
+                return "cell-exact";
+            }
+            const hasOverlap = [...setA].some(x => setB.has(x));
+            return hasOverlap ? "cell-partial" : "cell-miss";
+        }
+
+        // 추측 행 렌더링
+        function renderGuessRow(guess) {
+            const target = targetPlayer;
+
+            // 1. 선수명 비교
+            const nameClass = guess.name === target.name ? "cell-exact" : "cell-miss";
+
+            // 2. 거쳤던 팀 비교
+            const teamClass = compareTeams(guess.teams, target.teams);
+
+            // 3. 나이 비교 (2026년 기준)
+            let ageClass = "cell-miss";
+            let ageArrow = "";
+            if (guess.age === target.age) {
+                ageClass = "cell-exact";
+            } else {
+                if (Math.abs(guess.age - target.age) <= 2) ageClass = "cell-partial";
+                ageArrow = guess.age < target.age ? " ↑" : " ↓";
+            }
+
+            // 4. 키 / 몸무게 비교
+            const hDiff = Math.abs(guess.height - target.height);
+            const wDiff = Math.abs(guess.weight - target.weight);
+            let physClass = "cell-miss";
+            if (hDiff === 0 && wDiff === 0) {
+                physClass = "cell-exact";
+            } else if (hDiff <= 3 || wDiff <= 4) {
+                physClass = "cell-partial";
+            }
+            const hArrow = guess.height === target.height ? "" : (guess.height < target.height ? "↑" : "↓");
+            const wArrow = guess.weight === target.weight ? "" : (guess.weight < target.weight ? "↑" : "↓");
+
+            // 5. 포지션 비교
+            let posClass = "cell-miss";
+            if (guess.posGroup === target.posGroup && guess.posDetail === target.posDetail) {
+                posClass = "cell-exact";
+            } else if (guess.posGroup === target.posGroup) {
+                posClass = "cell-partial";
+            }
+
+            // 6. 출신고교 비교
+            const schoolClass = guess.school === target.school ? "cell-exact" : "cell-miss";
+
+            const rowEl = document.createElement("div");
+            rowEl.className = "grid grid-cols-12 gap-2 items-stretch text-center text-xs sm:text-sm font-bold";
+
+            rowEl.innerHTML = `
+                <!-- 선수명 -->
+                <div style="animation-delay: 0ms" class="animate-reveal col-span-2 ${nameClass} rounded-xl p-2 flex flex-col items-center justify-center shadow-sm">
+                    <span class="font-display text-sm sm:text-base leading-tight">${guess.name}</span>
+                    <span class="mt-1 scale-90">${getCategoryBadge(guess.category)}</span>
+                </div>
+
+                <!-- 거쳤던 팀 -->
+                <div style="animation-delay: 80ms" class="animate-reveal col-span-3 ${teamClass} rounded-xl p-2 flex flex-wrap items-center justify-center gap-1 shadow-sm">
+                    ${renderTeamBadges(guess.teams)}
+                </div>
+
+                <!-- 나이 -->
+                <div style="animation-delay: 160ms" class="animate-reveal col-span-1 ${ageClass} rounded-xl p-2 flex flex-col items-center justify-center shadow-sm font-mono-num">
+                    <span class="text-sm sm:text-base">${guess.age}세</span>
+                    ${ageArrow ? `<span class="text-xs font-black">${ageArrow}</span>` : `<span class="text-[10px]">일치</span>`}
+                </div>
+
+                <!-- 키 / 몸무게 -->
+                <div style="animation-delay: 240ms" class="animate-reveal col-span-2 ${physClass} rounded-xl p-2 flex flex-col items-center justify-center shadow-sm font-mono-num">
+                    <div>${guess.height}cm <span class="font-black">${hArrow}</span></div>
+                    <div class="text-xs opacity-90">${guess.weight}kg <span class="font-black">${wArrow}</span></div>
+                </div>
+
+                <!-- 포지션 -->
+                <div style="animation-delay: 320ms" class="animate-reveal col-span-2 ${posClass} rounded-xl p-2 flex flex-col items-center justify-center shadow-sm">
+                    <span class="text-xs opacity-80">${guess.posGroup}</span>
+                    <span class="font-kitsch text-sm sm:text-base">${guess.posDetail}</span>
+                </div>
+
+                <!-- 출신고교 -->
+                <div style="animation-delay: 400ms" class="animate-reveal col-span-2 ${schoolClass} rounded-xl p-2 flex items-center justify-center shadow-sm font-kitsch text-sm sm:text-base">
+                    ${guess.school}
+                </div>
+            `;
+
+            // 최신 추측이 맨 위에 오도록 삽입
+            guessesContainer.prepend(rowEl);
+        }
+
+        // 게임 종료 처리
+        function endGame(isWin) {
+            isGameOver = true;
+            searchInput.disabled = true;
+            document.getElementById("hintBtn").disabled = true;
+            document.getElementById("giveUpBtn").disabled = true;
+
+            const badge = document.getElementById("resultBadge");
+            const title = document.getElementById("resultTitle");
+            const subtitle = document.getElementById("resultSubtitle");
+            const summaryCard = document.getElementById("answerSummaryCard");
+
+            if (isWin) {
+                badge.textContent = `⚾ ${guessedPlayers.length}구 만에 홈런!`;
+                badge.className = "inline-block bg-[#286344] text-[#173e2b] font-kitsch text-xs px-3 py-1 rounded-full border-2 border-[#173e2b] mb-2";
+                title.textContent = `정답! [${targetPlayer.name}] 선수입니다!`;
+                subtitle.textContent = "정확한 야구 지식과 추리력으로 타석에서 승리하셨습니다!";
+            } else {
+                badge.textContent = "⚾ 삼진 아웃 (GAME OVER)";
+                badge.className = "inline-block bg-[#326b4b] text-[#ffffff] font-kitsch text-xs px-3 py-1 rounded-full border-2 border-[#173e2b] mb-2";
+                title.textContent = `아쉽네요! 정답은 [${targetPlayer.name}]`;
+                subtitle.textContent = "다음 이닝에서는 꼭 맞춰보세요!";
+            }
+
+            summaryCard.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#b8c8b8]">
+                    <div class="flex items-center gap-2">
+                        <span class="font-display text-xl text-[#dce8bd]">${targetPlayer.name}</span>
+                        ${getCategoryBadge(targetPlayer.category)}
+                    </div>
+                    <div class="flex gap-1">${renderTeamBadges(targetPlayer.teams)}</div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-xs text-center bg-[#f4f6ef] p-2 rounded-lg">
+                    <div><span class="text-[#486653] block">나이(26년)</span><strong>${targetPlayer.age}세</strong></div>
+                    <div><span class="text-[#486653] block">키 / 몸무게</span><strong>${targetPlayer.height}cm / ${targetPlayer.weight}kg</strong></div>
+                    <div><span class="text-[#486653] block">포지션 · 고교</span><strong>${targetPlayer.posDetail} · ${targetPlayer.school}</strong></div>
+                </div>
+                <p class="text-xs text-[#486653] mt-2"> ${targetPlayer.hint}</p>
+            `;
+
+            resultBanner.classList.remove("hidden");
+            resultBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        // 모달 제어
+        function openHelpModal() {
+            document.getElementById("helpModal").classList.remove("hidden");
+        }
+
+        function openRosterModal() {
+            renderRosterList();
+            document.getElementById("rosterModal").classList.remove("hidden");
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add("hidden");
+        }
+
+        // 선수 도감 테이블 렌더링
+        function renderRosterList() {
+            const keyword = document.getElementById("rosterFilterInput").value.trim().toLowerCase();
+            const cat = document.getElementById("rosterCatFilter").value;
+            const tbody = document.getElementById("rosterTableBody");
+
+            const filtered = KBO_PLAYERS.filter(p => {
+                if (cat !== "ALL" && p.category !== cat) return false;
+                if (!keyword) return true;
+                return p.name.toLowerCase().includes(keyword) ||
+                       p.teams.some(t => t.toLowerCase().includes(keyword)) ||
+                       p.school.toLowerCase().includes(keyword) ||
+                       p.posDetail.includes(keyword);
+            });
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-[#ffffff]">
+                    <td class="p-2.5 font-display text-sm text-[#173e2b]">${p.name}</td>
+                    <td class="p-2.5">${getCategoryBadge(p.category)}</td>
+                    <td class="p-2.5">${renderTeamBadges(p.teams)}</td>
+                    <td class="p-2.5 font-mono-num">${p.age}세</td>
+                    <td class="p-2.5 font-mono-num">${p.height}cm / ${p.weight}kg</td>
+                    <td class="p-2.5">${p.posGroup} (${p.posDetail})</td>
+                    <td class="p-2.5 font-bold">${p.school}</td>
+                </tr>
+            `).join("");
+        }
+
+        // 페이지 로드 시 게임 초기화
+        searchInput.addEventListener('keydown', e => {
+            if (e.isComposing) return;
+            if (e.key === 'Escape') dropdown.classList.add('hidden');
+            if (e.key === 'Enter' && !dropdown.classList.contains('hidden')) {
+                const exact = KBO_PLAYERS.find(p => p.name === searchInput.value.trim());
+                if (exact && !guessedPlayers.includes(exact)) selectPlayer(exact.name);
+                else if (dropdown.querySelectorAll('button').length === 1) dropdown.querySelector('button').click();
+            }
+        });
+        document.addEventListener('keydown', e => { if(e.key === 'Escape') { closeModal('helpModal'); closeModal('rosterModal'); } });
+        window.onload = function () {
+            startNewGame();
+        };
+    </script>
+<footer> KBO WHO? / THE BASEBALL GUESSING CLUB<br><span style="letter-spacing:0">비공식 팬 게임 · 원본 선수 데이터 및 드래프트 명단 미검증</span></footer></body>
+</html>
